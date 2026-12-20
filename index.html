@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Маасер — калькулятор</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Маасер">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="claude:search" content="Калькулятор маасера (десятины с дохода) на русском языке. Записи в разных валютах с пересчётом по заданному курсу, выбор 10% или 20%, учёт выданной цдаки, остаток к выплате и кнопка быстрого расчёта. Похож на трекер бюджета и конвертер валют.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--text:#1f2430;--muted:#6b7280;--line:#e5e1d8;--accent:#2f5d8a;--accent-t:#fff;--ok:#2e7d4f;--warn:#b45309;--del:#b91c1c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--card:#1d2128;--text:#e8eaee;--muted:#9aa3b2;--line:#2c323c;--accent:#6aa6dc;--accent-t:#0d1117;--ok:#58c184;--warn:#f0a050;--del:#f08080;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171c;--card:#1d2128;--text:#e8eaee;--muted:#9aa3b2;--line:#2c323c;--accent:#6aa6dc;--accent-t:#0d1117;--ok:#58c184;--warn:#f0a050;--del:#f08080;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:680px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.hero{text-align:center}
+.hero .lbl{color:var(--muted);font-size:14px}
+.hero .big{font-size:34px;font-weight:700;margin:2px 0;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.grid div{background:var(--bg);border-radius:10px;padding:8px;text-align:center}
+.grid b{display:block;font-size:15px;overflow-wrap:anywhere}
+.grid span{font-size:12px;color:var(--muted)}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:var(--ok);width:0}
+h2{font-size:17px;margin:0 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+input,select,button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+input{flex:1 1 120px}
+select{flex:0 0 auto}
+button{cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-t);border-color:var(--accent);font-weight:600}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button.on{background:var(--accent);color:var(--accent-t);border-color:var(--accent)}
+.wide{width:100%;font-weight:600}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+li .t{flex:1;min-width:0;overflow-wrap:anywhere}
+li small{display:block;color:var(--muted)}
+li .a{font-weight:600;text-align:right}
+li .a small{font-weight:400}
+li button{padding:4px 9px;color:var(--del)}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:8px 0}
+.note{color:var(--muted);font-size:13px;margin-top:8px}
+.quick{font-size:15px;margin-top:6px}
+details summary{cursor:pointer;font-weight:600;padding:4px 0}
+.rr{display:flex;align-items:center;gap:8px;margin-top:8px}
+.rr span{white-space:nowrap}
+.rr input{flex:1 1 80px}
+</style>
+</head>
+<body>
+<main>
+<h1>Калькулятор маасера</h1>
+<p class="sub">Учёт доходов и выданной цдаки. Данные хранятся только в вашем браузере.</p>
+
+<section class="card hero">
+  <div class="lbl">Осталось отдать в валюте <select id="lc" aria-label="Валюта остатка" style="padding:4px 8px"></select></div>
+  <div class="big" id="left">0</div>
+  <div class="note" id="leftAlt" style="margin:0"></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="grid">
+    <div><b id="sInc">0</b><span>Доходы</span></div>
+    <div><b id="sDue">0</b><span>Маасер</span></div>
+    <div><b id="sGiv">0</b><span>Отдано</span></div>
+  </div>
+  <div class="note" id="over"></div>
+</section>
+
+<button class="wide card" id="qBtn" style="border-color:var(--line);background:var(--card)">🧮 Быстрый расчёт</button>
+<section class="card" id="qBox" hidden>
+  <h2>Быстрый расчёт</h2>
+  <div class="row"><input id="q" type="number" inputmode="decimal" min="0" step="any" placeholder="Сумма дохода"><select id="qc" aria-label="Валюта суммы"></select></div>
+  <div class="quick" id="qres"></div>
+</section>
+
+<section class="card">
+  <h2>Валюта и процент</h2>
+  <div class="note" style="margin:0 0 6px">Показывать итоги в валюте:</div>
+  <div class="row"><select id="disp" aria-label="Валюта итогов"></select></div>
+  <div class="seg" id="rates" style="margin-bottom:10px"></div>
+  <details>
+    <summary>Курсы обмена</summary>
+    <div class="note">Курсы заданы примерно и сами не обновляются. Проверьте их и при необходимости поправьте.</div>
+    <div id="rateList"></div>
+  </details>
+</section>
+
+<section class="card">
+  <h2>Добавить доход</h2>
+  <div class="row"><input id="iN" placeholder="Источник (зарплата, подработка…)"></div>
+  <div class="row"><input id="iA" type="number" inputmode="decimal" min="0" step="any" placeholder="Сумма"><select id="iC" aria-label="Валюта"></select></div>
+  <div class="row"><input id="iD" type="date"><button class="primary" id="iB">Добавить</button></div>
+  <h2 style="margin-top:14px">Доходы</h2>
+  <ul id="iL"></ul>
+</section>
+
+<section class="card">
+  <h2>Добавить выдачу</h2>
+  <div class="row"><input id="gN" placeholder="Кому (необязательно)"></div>
+  <div class="row"><input id="gA" type="number" inputmode="decimal" min="0" step="any" placeholder="Сумма"><select id="gC" aria-label="Валюта"></select></div>
+  <div class="row"><input id="gD" type="date"><button class="primary" id="gB">Добавить</button></div>
+  <h2 style="margin-top:14px">Выдано</h2>
+  <ul id="gL"></ul>
+</section>
+
+<section class="card">
+  <button id="rst">Очистить все данные</button>
+</section>
+<p class="note">Приложение — вспомогательный инструмент. По вопросам, что входит в базу маасера и как считать (с нетто или брутто), обратитесь к своему раву.</p>
+</main>
+<script>
+(function(){
+var KEY="maaser-v1";
+var C=[["ILS","₪"],["USD","$"],["EUR","€"],["GBP","£"],["RUB","₽"],["UAH","₴"],["RON","lei"]];
+var DP={ILS:0.27,USD:1,EUR:1.15,GBP:1.3,RUB:0.012,UAH:0.024,RON:0.22};
+var SY={};C.forEach(function(c){SY[c[0]]=c[1];});
+var S={rate:10,disp:"ILS",lc:"",P:Object.assign({},DP),inc:[],giv:[]};
+var OLD={"₪":"ILS","$":"USD","€":"EUR","£":"GBP","₽":"RUB","₴":"UAH"};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&typeof p==="object"){
+  S.rate=p.rate===20?20:10;
+  var d=p.disp||OLD[p.cur]||"ILS";S.disp=SY[d]?d:"ILS";S.lc=SY[p.lc]?p.lc:"";
+  C.forEach(function(c){var v=p.P&&p.P[c[0]];if(v>0)S.P[c[0]]=v;});
+  ["inc","giv"].forEach(function(k){S[k]=(Array.isArray(p[k])?p[k]:[]).map(function(x){x.cur=SY[x.cur]?x.cur:S.disp;return x;});});
+}}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function $(id){return document.getElementById(id);}
+function conv(a,f,t){return a*S.P[f]/S.P[t];}
+function fmt(n,c){return (Math.round(n*100)/100).toLocaleString("ru-RU",{maximumFractionDigits:2})+" "+SY[c];}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function fdate(s){if(!s)return"";var a=s.split("-");return a.length===3?a[2]+"."+a[1]+"."+a[0]:s;}
+function total(a){return a.reduce(function(t,x){return t+conv(x.amount,x.cur,S.disp);},0);}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function fill(sel,val){sel.textContent="";C.forEach(function(c){var o=document.createElement("option");o.value=c[0];o.textContent=c[1]+" "+c[0];sel.appendChild(o);});sel.value=val;}
+["disp","iC","gC","qc"].forEach(function(id){fill($(id),S.disp);});fill($("lc"),S.lc||S.disp);
+
+function renderRates(){
+  var box=$("rates");box.textContent="";
+  [[10,"10% — маасер"],[20,"20% — хомеш"]].forEach(function(r){var b=document.createElement("button");b.textContent=r[1];if(S.rate===r[0])b.className="on";b.onclick=function(){S.rate=r[0];save();render();};box.appendChild(b);});
+  var rl=$("rateList");rl.textContent="";
+  C.forEach(function(c){
+    if(c[0]===S.disp)return;
+    var row=document.createElement("div");row.className="rr";
+    var a=document.createElement("span");a.textContent="1 "+c[1]+" "+c[0]+" =";
+    var inp=document.createElement("input");inp.type="number";inp.step="any";inp.min="0";inp.inputMode="decimal";
+    inp.value=+(S.P[c[0]]/S.P[S.disp]).toPrecision(5);
+    inp.onchange=function(){var v=parseFloat(inp.value);if(v>0){S.P[c[0]]=v*S.P[S.disp];save();}render();};
+    var b=document.createElement("span");b.textContent=SY[S.disp]+" "+S.disp;
+    row.appendChild(a);row.appendChild(inp);row.appendChild(b);rl.appendChild(row);
+  });
+}
+function list(el,arr,key){
+  el.textContent="";
+  if(!arr.length){var li=document.createElement("li");li.className="empty";li.textContent="Пока пусто";li.style.display="block";el.appendChild(li);return;}
+  arr.slice().sort(function(a,b){return (b.date||"").localeCompare(a.date||"");}).forEach(function(x){
+    var li=document.createElement("li");
+    var t=document.createElement("div");t.className="t";
+    t.textContent=x.name||(key==="inc"?"Доход":"Выдача");
+    var sm=document.createElement("small");sm.textContent=fdate(x.date);t.appendChild(sm);
+    var a=document.createElement("div");a.className="a";a.textContent=fmt(x.amount,x.cur);
+    if(x.cur!==S.disp){var s2=document.createElement("small");s2.textContent="≈ "+fmt(conv(x.amount,x.cur,S.disp),S.disp);a.appendChild(s2);}
+    var d=document.createElement("button");d.textContent="✕";d.setAttribute("aria-label","Удалить");
+    d.onclick=function(){S[key]=S[key].filter(function(y){return y.id!==x.id;});save();render();};
+    li.appendChild(t);li.appendChild(a);li.appendChild(d);el.appendChild(li);
+  });
+}
+function render(){
+  renderRates();
+  $("disp").value=S.disp;
+  var inc=total(S.inc),due=inc*S.rate/100,giv=total(S.giv),left=due-giv,D=S.disp;
+  $("sInc").textContent=fmt(inc,D);$("sDue").textContent=fmt(due,D);$("sGiv").textContent=fmt(giv,D);
+  var L=S.lc||D;$("lc").value=L;$("left").textContent=fmt(conv(Math.max(left,0),D,L),L);$("leftAlt").textContent=L!==D?"≈ "+fmt(Math.max(left,0),D)+" (основная валюта)":"";
+  $("left").style.color=left>0?"var(--warn)":"var(--ok)";
+  $("prog").style.width=(due>0?Math.min(100,giv/due*100):0)+"%";
+  $("over").textContent=left<-0.005?"Отдано больше нормы на "+fmt(-left,D)+" — можно зачесть в будущем.":(due>0&&Math.abs(left)<=0.005?"Маасер полностью отдан.":"");
+  list($("iL"),S.inc,"inc");list($("gL"),S.giv,"giv");
+  quick();
+}
+function quick(){
+  var v=parseFloat($("q").value),c=$("qc").value;
+  if(!(v>0)){$("qres").textContent="Введите сумму, чтобы увидеть маасер.";return;}
+  var m=v*S.rate/100,t=fmt(v,c)+": маасер "+fmt(m,c)+", остаётся "+fmt(v-m,c);
+  if(c!==S.disp)t+=" (маасер ≈ "+fmt(conv(m,c,S.disp),S.disp)+")";
+  $("qres").textContent=t+".";
+}
+function add(nId,aId,cId,dId,key){
+  var n=$(nId).value.trim(),a=parseFloat($(aId).value),d=$(dId).value||today();
+  if(!(a>0)){$(aId).focus();return;}
+  S[key].push({id:uid(),name:n,amount:a,cur:$(cId).value,date:d});
+  $(nId).value="";$(aId).value="";save();render();
+}
+$("iB").onclick=function(){add("iN","iA","iC","iD","inc");};
+$("gB").onclick=function(){add("gN","gA","gC","gD","giv");};
+$("q").oninput=quick;$("qc").onchange=quick;
+$("qBtn").onclick=function(){var b=$("qBox");b.hidden=!b.hidden;if(!b.hidden)$("q").focus();};
+$("disp").onchange=function(){S.disp=this.value;["iC","gC","qc"].forEach(function(id){$(id).value=S.disp;});save();render();};
+$("lc").onchange=function(){S.lc=this.value===S.disp?"":this.value;save();render();};
+$("iD").value=today();$("gD").value=today();
+
+var armed=false,timer=null;
+$("rst").onclick=function(){
+  if(!armed){armed=true;$("rst").textContent="Нажмите ещё раз — удалить всё";timer=setTimeout(function(){armed=false;$("rst").textContent="Очистить все данные";},4000);return;}
+  clearTimeout(timer);armed=false;S.inc=[];S.giv=[];save();$("rst").textContent="Очистить все данные";render();
+};
+render();
+})();
+</script>
+</body>
+</html>
