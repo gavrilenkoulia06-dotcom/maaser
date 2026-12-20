@@ -89,8 +89,11 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
   <div class="seg" id="rates" style="margin-bottom:10px"></div>
   <details>
     <summary>Курсы обмена</summary>
-    <div class="note">Курсы заданы примерно и сами не обновляются. Проверьте их и при необходимости поправьте.</div>
+    <div class="note">Нажмите «Обновить курсы» при подключении к интернету. Курсы меняются раз в день и могут отличаться от банковских. Их можно поправить вручную.</div>
     <div id="rateList"></div>
+    <div class="row" style="margin-top:10px"><button id="rfBtn">🔄 Обновить курсы</button></div>
+    <div class="note" id="rfMsg"></div>
+    <div class="note">Источник курсов: <a style="color:var(--accent)" href="https://www.exchangerate-api.com" target="_blank" rel="noopener">exchangerate-api.com</a></div>
   </details>
 </section>
 
@@ -123,11 +126,11 @@ var KEY="maaser-v1";
 var C=[["ILS","₪"],["USD","$"],["EUR","€"],["GBP","£"],["RUB","₽"],["UAH","₴"],["RON","lei"]];
 var DP={ILS:0.27,USD:1,EUR:1.15,GBP:1.3,RUB:0.012,UAH:0.024,RON:0.22};
 var SY={};C.forEach(function(c){SY[c[0]]=c[1];});
-var S={rate:10,disp:"ILS",lc:"",P:Object.assign({},DP),inc:[],giv:[]};
+var S={rate:10,disp:"ILS",lc:"",upd:"",P:Object.assign({},DP),inc:[],giv:[]};
 var OLD={"₪":"ILS","$":"USD","€":"EUR","£":"GBP","₽":"RUB","₴":"UAH"};
 try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&typeof p==="object"){
   S.rate=p.rate===20?20:10;
-  var d=p.disp||OLD[p.cur]||"ILS";S.disp=SY[d]?d:"ILS";S.lc=SY[p.lc]?p.lc:"";
+  var d=p.disp||OLD[p.cur]||"ILS";S.disp=SY[d]?d:"ILS";S.lc=SY[p.lc]?p.lc:"";S.upd=typeof p.upd==="string"?p.upd:"";
   C.forEach(function(c){var v=p.P&&p.P[c[0]];if(v>0)S.P[c[0]]=v;});
   ["inc","giv"].forEach(function(k){S[k]=(Array.isArray(p[k])?p[k]:[]).map(function(x){x.cur=SY[x.cur]?x.cur:S.disp;return x;});});
 }}}catch(e){}
@@ -174,6 +177,7 @@ function list(el,arr,key){
 }
 function render(){
   renderRates();
+  $("rfMsg").textContent=S.upd?"Курсы обновлены: "+new Date(S.upd).toLocaleString("ru-RU",{dateStyle:"short",timeStyle:"short"}):"Курсы пока не обновлялись (стоят примерные).";
   $("disp").value=S.disp;
   var inc=total(S.inc),due=inc*S.rate/100,giv=total(S.giv),left=due-giv,D=S.disp;
   $("sInc").textContent=fmt(inc,D);$("sDue").textContent=fmt(due,D);$("sGiv").textContent=fmt(giv,D);
@@ -202,6 +206,15 @@ $("gB").onclick=function(){add("gN","gA","gC","gD","giv");};
 $("q").oninput=quick;$("qc").onchange=quick;
 $("qBtn").onclick=function(){var b=$("qBox");b.hidden=!b.hidden;if(!b.hidden)$("q").focus();};
 $("disp").onchange=function(){S.disp=this.value;["iC","gC","qc"].forEach(function(id){$(id).value=S.disp;});save();render();};
+$("rfBtn").onclick=function(){
+  $("rfMsg").textContent="Загрузка…";
+  fetch("https://open.er-api.com/v6/latest/USD").then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
+    var r=j&&j.rates,n=0;if(!r)throw 0;
+    C.forEach(function(c){var v=r[c[0]];if(v>0){S.P[c[0]]=1/v;n++;}});
+    if(!n)throw 0;
+    S.P.USD=1;S.upd=new Date().toISOString();save();render();
+  }).catch(function(){$("rfMsg").textContent="Не удалось обновить курсы. Проверьте интернет и попробуйте ещё раз.";});
+};
 $("lc").onchange=function(){S.lc=this.value===S.disp?"":this.value;save();render();};
 $("iD").value=today();$("gD").value=today();
 
